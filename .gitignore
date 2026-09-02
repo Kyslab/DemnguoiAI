@@ -1,0 +1,22 @@
+# Hieu chinh rieng cua tung may / tung vi tri camera - khong dua len repo
+config.json
+config_cu.json
+lens.json
+
+# Ket qua chay
+log_nguoi.csv
+*.log
+*.mp4
+*.avi
+
+# Trong so mo hinh (ultralytics tu tai ve lan chay dau)
+*.pt
+*.onnx
+*_openvino_model/
+*_ncnn_model/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/

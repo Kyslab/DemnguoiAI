@@ -1,0 +1,10 @@
+# Cai dat:  pip install -r requirements.txt
+# Luu y: torch mac dinh la ban CPU. May co GPU NVIDIA thi cai rieng theo huong dan
+# tai https://pytorch.org (vi du: pip install torch --index-url https://download.pytorch.org/whl/cu121)
+ultralytics>=8.3.174
+opencv-python>=4.9.0
+numpy>=1.26.2
+torch>=2.5.1
+
+# Doc ten camera theo tung chi so tren Windows (khong bat buoc)
+pygrabber>=0.2 ; sys_platform == "win32"
