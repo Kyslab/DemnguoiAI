@@ -1,10 +1,8 @@
+# Thu vien cho PHAN DEM BANG CAM BIEN QUANG (theo_doi.py) - phan dang dung.
 # Cai dat:  pip install -r requirements.txt
-# Luu y: torch mac dinh la ban CPU. May co GPU NVIDIA thi cai rieng theo huong dan
-# tai https://pytorch.org (vi du: pip install torch --index-url https://download.pytorch.org/whl/cu121)
-ultralytics>=8.3.174
-opencv-python>=4.9.0
-numpy>=1.26.2
-torch>=2.5.1
+# Nhe, khong can GPU, tai ve chua toi 100 MB.
 
-# Doc ten camera theo tung chi so tren Windows (khong bat buoc)
-pygrabber>=0.2 ; sys_platform == "win32"
+opencv-python>=4.9.0      # ve man hinh theo doi
+numpy>=1.26.2             # anh la mang numpy
+pyserial>=3.5             # doc cong COM tu cau noi Wemos
+qrcode>=7.4               # ma QR cho dien thoai quet

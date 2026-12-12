@@ -44,6 +44,8 @@ class Camera:
             backend = cv2.CAP_FFMPEG
         else:
             backend = cv2.CAP_DSHOW if isinstance(self.src, int) else cv2.CAP_ANY
+        # nguon la FILE video: phai doc dung nhip FPS, khong doc vut het roi bo khung
+        self.la_file = not self.la_rtsp and not isinstance(self.src, int)
         self.cap = cv2.VideoCapture(self.src, backend)
         self.name = ten_camera(self.src) if isinstance(self.src, int) else str(self.src)
         if not self.cap.isOpened():
@@ -82,7 +84,14 @@ class Camera:
 
     def _loop(self):
         lien_tiep = 0
+        nhip = 1.0 / (self.cap.get(cv2.CAP_PROP_FPS) or 25) if self.la_file else 0.0
+        ke_tiep = time.time()
         while not self.stopped:
+            if nhip:
+                cho = ke_tiep - time.time()
+                if cho > 0:
+                    time.sleep(cho)
+                ke_tiep = max(ke_tiep + nhip, time.time())
             ok, f = self.cap.read()
             if not ok:
                 # khung loi le te la binh thuong voi webcam USB re -

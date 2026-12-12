@@ -1,0 +1,14 @@
+# Chi can khi dung PHAN CAMERA CU (count_height.py, calibrate.py) de do chieu
+# cao bang YOLO. Phan nay da duoc thay the bang cam bien quang - chi cai neu
+# ban thuc su can.
+#
+#   pip install -r requirements-camera.txt
+#
+# Canh bao: torch nang khoang 2 GB.
+# May co GPU NVIDIA thi cai torch ban CUDA rieng theo https://pytorch.org
+
+-r requirements.txt
+
+ultralytics>=8.3.174
+torch>=2.5.1
+pygrabber>=0.2 ; sys_platform == "win32"

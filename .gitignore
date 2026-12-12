@@ -20,3 +20,17 @@ __pycache__/
 *.py[cod]
 .venv/
 venv/
+
+# --- He thong cam bien quang ---
+# Khoa truy cap cua dien thoai: moi may mot khoa, KHONG duoc dua len repo
+khoa_dien_thoai.txt
+# Gia ve cua tung noi lap dat (chuong trinh tu tao voi gia mac dinh)
+gia_ve.json
+# Du lieu ban hang
+log_cong/
+log_nguoi_*.csv
+# Anh bang chung cua phan camera cu
+anh_kiem_tra*/
+# Anh/ban hieu chinh tam thoi
+bus.jpg
+config.*.json

@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#121212">
+<title>Chot ve cong</title>
+<style>
+  :root {
+    --nen: #121212; --the: #1e1e1e; --vien: #333;
+    --chu: #f0f0f0; --mo: #8a8a8a;
+    --xanh: #35c75a; --do: #e8453c; --vang: #f0b429; --cam: #f08a24;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; padding: 10px 12px calc(14px + env(safe-area-inset-bottom));
+    background: var(--nen); color: var(--chu);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 16px; -webkit-user-select: none; user-select: none;
+  }
+  .thanh { display: flex; justify-content: space-between; align-items: center;
+           font-size: 13px; color: var(--mo); margin-bottom: 10px; }
+  .den { display: inline-block; width: 9px; height: 9px; border-radius: 50%;
+         background: var(--mo); margin-right: 6px; vertical-align: 1px; }
+  .the { background: var(--the); border: 1px solid var(--vien);
+         border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+  .nhan { font-size: 13px; color: var(--mo); letter-spacing: .03em; }
+  .tien { font-size: 44px; font-weight: 700; line-height: 1.05; margin: 4px 0 2px; }
+  .nguoi { font-size: 15px; color: var(--mo); }
+
+  .hang { display: flex; align-items: center; gap: 10px; padding: 9px 0;
+          border-top: 1px solid var(--vien); }
+  .hang:first-of-type { border-top: 0; }
+  .oval { width: 12px; height: 28px; border-radius: 6px; flex: 0 0 12px; }
+  .ten { flex: 1; min-width: 0; }
+  .ten b { display: block; font-size: 15px; font-weight: 600; }
+  .ten span { font-size: 12px; color: var(--mo); }
+  .so { font-size: 26px; font-weight: 700; min-width: 34px; text-align: center; }
+  .tron { width: 46px; height: 46px; flex: 0 0 46px; border-radius: 50%;
+          border: 1px solid var(--vien); background: #2a2a2a; color: var(--chu);
+          font-size: 24px; font-weight: 600; line-height: 1; }
+  .tron:active { background: #3a3a3a; }
+  .tron:disabled { opacity: .3; }
+
+  button { font-family: inherit; cursor: pointer; }
+  .to { display: block; width: 100%; border: 0; border-radius: 14px;
+        padding: 20px 14px; font-size: 20px; font-weight: 700; color: #fff;
+        margin-bottom: 10px; }
+  .to:active { filter: brightness(.85); }
+  .to:disabled { background: #2a2a2a !important; color: #666; }
+  .chot { background: var(--xanh); }
+  .huy { background: #3a2422; color: var(--do); border: 1px solid #5c2f2b;
+         font-size: 17px; padding: 16px; }
+  .huy.cho { background: var(--do); color: #fff; border-color: var(--do); }
+
+  .bang { background: #15301d; border: 1px solid #2c5c38; border-radius: 14px;
+          padding: 12px 14px; margin-bottom: 12px; }
+  .bang .nhan { color: #7fd79a; }
+  .bang b { font-size: 22px; }
+  .hoan { margin-top: 10px; width: 100%; padding: 13px; border-radius: 11px;
+          border: 1px solid #4a6b55; background: transparent; color: #9ad9ae;
+          font-size: 15px; font-weight: 600; }
+  .tt { border-top: 1px solid var(--vien); margin-top: 13px; padding-top: 13px;
+        gap: 8px; }
+  .tt .ten b { font-size: 13.5px; white-space: nowrap; }
+  .tt .ten span { font-size: 11.5px; white-space: nowrap; }
+  .tich { width: 40px; height: 40px; flex: 0 0 40px; border-radius: 10px;
+          border: 2px solid #585858; background: transparent; color: transparent;
+          font-size: 21px; font-weight: 800; line-height: 1; padding: 0; }
+  .tich[aria-pressed="true"] { background: var(--xanh); border-color: var(--xanh);
+          color: #0b2a13; }
+  .gd { background: var(--the); border: 1px solid var(--vien);
+        border-radius: 14px; padding: 11px 14px 4px; margin-bottom: 12px; }
+  .gdh { display: flex; align-items: baseline; gap: 10px; padding: 8px 0;
+         border-top: 1px solid var(--vien); font-size: 14px; }
+  .gdh .id, .gdh .gio { color: var(--mo); }
+  .gdh .id { min-width: 30px; }
+  .gdh .gio { min-width: 40px; }
+  .gdh .ng { flex: 1; color: #bbb; }
+  .gdh .sot { font-weight: 700; font-size: 15px; }
+  .yen { font-size: 13px; color: var(--mo); text-align: center; margin: -2px 0 12px; }
+  .cuoi { font-size: 13px; color: var(--mo); line-height: 1.7; }
+  .cuoi i { color: #bbb; font-style: normal; font-weight: 600; }
+  .loi { background: #3a2422; border: 1px solid #5c2f2b; color: #ff9d96;
+         border-radius: 12px; padding: 12px; font-size: 14px; margin-bottom: 12px; }
+  .banh { background: none; border: 0; color: var(--mo); font-size: 19px;
+          line-height: 1; padding: 2px 0 2px 10px; }
+  .lop { position: fixed; inset: 0; z-index: 10; padding: 16px;
+         background: rgba(0, 0, 0, .74); display: flex; align-items: center;
+         justify-content: center; }
+  .hop { background: var(--the); border: 1px solid var(--vien);
+         border-radius: 16px; padding: 18px; width: 100%; max-width: 420px; }
+  .hop h2 { margin: 0 0 4px; font-size: 17px; }
+  .hop p { margin: 0 0 16px; font-size: 13px; color: var(--mo); line-height: 1.5; }
+  .o { margin-bottom: 14px; }
+  .o label { display: block; font-size: 14px; margin-bottom: 6px; }
+  .o label span { color: var(--mo); font-size: 12px; }
+  .o input { width: 100%; padding: 13px 14px; font-size: 20px; font-weight: 600;
+             font-family: inherit; color: var(--chu); background: #2a2a2a;
+             border: 1px solid var(--vien); border-radius: 11px; }
+  .doi { display: flex; gap: 10px; margin-top: 18px; }
+  .doi button { flex: 1; padding: 15px; border-radius: 12px; font-size: 16px;
+                font-weight: 700; border: 0; }
+  .doi .luu { background: var(--xanh); color: #fff; }
+  .doi .bo { background: #2a2a2a; color: var(--chu); }
+  .an { display: none; }
+</style>
+</head>
+<body>
+
+<div class="thanh">
+  <span><span class="den" id="den"></span><span id="noi">dang noi...</span></span>
+  <span><span id="tia_tt"></span><button class="banh" id="nut_cai"
+    title="Cai dat">&#9881;</button></span>
+</div>
+
+<div id="lop_cai" class="lop an">
+  <div class="hop">
+    <h2>Gia ve</h2>
+    <p>Doi o day thi ap dung cho cac nhom tu gio tro di. Nhung nhom da chot
+       van giu nguyen so tien da ban.</p>
+    <div class="o">
+      <label>Tu 120 cm <span>&mdash; nguoi lon</span></label>
+      <input id="g130" type="number" inputmode="numeric" min="0" step="1000">
+    </div>
+    <div class="o">
+      <label>100 - 120 cm <span>&mdash; tre em</span></label>
+      <input id="g90" type="number" inputmode="numeric" min="0" step="1000">
+    </div>
+    <p id="cai_loi" class="an" style="color:#ff9d96;margin:0"></p>
+    <div class="doi">
+      <button class="bo" id="cai_bo">Dong</button>
+      <button class="luu" id="cai_luu">Luu</button>
+    </div>
+  </div>
+</div>
+
+<div id="loi" class="loi an"></div>
+
+<div class="the">
+  <div class="nhan">NHOM DANG DEM <span id="n_id"></span></div>
+  <div class="tien" id="n_tien">0d</div>
+  <div class="nguoi" id="n_nguoi">chua co ai</div>
+
+  <div class="hang tt">
+    <button class="tich" id="nut_tich" aria-pressed="false">&check;</button>
+    <div class="ten"><b>Nguoi lam thu tuc</b>
+      <span id="gia_thu_tuc">nguoi lon</span></div>
+    <button class="tron" id="tt_bot">&minus;</button>
+    <div class="so" id="so_thu_tuc">0</div>
+    <button class="tron" id="tt_them">+</button>
+  </div>
+</div>
+
+<div class="the" id="the_bac"></div>
+
+<div class="yen" id="yen"></div>
+
+<button class="to chot" id="nut_chot" disabled>CHOT NHOM</button>
+<button class="to huy" id="nut_huy" disabled>Huy ca nhom</button>
+
+<div id="bang_chot" class="bang an">
+  <div class="nhan">DA CHOT NHOM <span id="bc_id"></span></div>
+  <b id="bc_tien"></b> <span class="nguoi" id="bc_nguoi"></span>
+  <button class="hoan" id="nut_hoan">Hoan lai (con <span id="bc_con"></span>s)</button>
+</div>
+
+<div id="gan_day" class="gd an">
+  <div class="nhan">CHOT GAN DAY</div>
+  <div id="gd_ds"></div>
+</div>
+
+<div class="cuoi">
+  Hom nay: <i id="hn_nhom">0</i> nhom &middot; <i id="hn_nguoi">0</i> nguoi
+  &middot; <i id="hn_tien">0d</i><br>
+  Da huy hom nay: <i id="hn_huy">0</i> nguoi
+</div>
+
+<script>
+"use strict";
+var KHOA = new URLSearchParams(location.search).get("k") || "";
+var $ = function (id) { return document.getElementById(id); };
+var BAC = [
+  { ma: "130k",      ten: "Tu 120 cm",    mau: "var(--cam)"  },
+  { ma: "90k",       ten: "100 - 120 cm", mau: "var(--vang)" },
+  { ma: "mien_phi",  ten: "Duoi 100 cm",  mau: "var(--xanh)" }
+];
+var dang_gui = false, cho_huy = 0, tt = null;
+
+function tien(n) { return (n || 0).toLocaleString("vi-VN") + "d"; }
+function rung(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} }
+
+function bao_loi(chu) {
+  if (chu) { $("loi").textContent = chu; $("loi").classList.remove("an"); }
+  else { $("loi").classList.add("an"); }
+}
+
+// --- dung hang bac mot lan, sau do chi cap nhat so ---
+(function dung_bac() {
+  var h = "";
+  BAC.forEach(function (b) {
+    h += '<div class="hang">' +
+         '<div class="oval" style="background:' + b.mau + '"></div>' +
+         '<div class="ten"><b>' + b.ten + '</b>' +
+         '<span id="gia_' + b.ma + '"></span></div>' +
+         '<button class="tron" data-bot="' + b.ma + '">&minus;</button>' +
+         '<div class="so" id="so_' + b.ma + '">0</div>' +
+         '<button class="tron" data-them="' + b.ma + '">+</button>' +
+         '</div>';
+  });
+  $("the_bac").innerHTML = h;
+  $("the_bac").addEventListener("click", function (e) {
+    var n = e.target.closest("button");
+    if (!n) return;
+    if (n.dataset.them) gui("them_mot", n.dataset.them);
+    else if (n.dataset.bot) gui("bo_mot", n.dataset.bot);
+  });
+})();
+
+function ve() {
+  if (!tt) return;
+  var k = tt.ket_noi;
+  $("den").style.background = k.tot ? "var(--xanh)" : "var(--do)";
+  $("noi").textContent = k.tot
+    ? "cong hoat dong"
+    : "MAT KET NOI VOI CONG (" + Math.round(k.tre) + "s)";
+  $("tia_tt").textContent = tt.tia.map(function (t) {
+    return t.su_co ? t.moc + " SU CO" : (t.cat ? t.moc + " cat" : "");
+  }).filter(Boolean).join(" · ");
+
+  var n = tt.nhom;
+  $("n_id").textContent = n.mo ? "#" + n.id : "";
+  $("n_tien").textContent = tien(n.tong_tien);
+  $("n_tien").style.color = n.tong_nguoi ? "var(--chu)" : "var(--mo)";
+  $("n_nguoi").textContent = n.tong_nguoi
+    ? n.tong_nguoi + " nguoi"
+    : "chua co ai di qua";
+  var g = tt.gia || {};
+  BAC.forEach(function (b) {
+    $("so_" + b.ma).textContent = n.dem[b.ma] || 0;
+    $("gia_" + b.ma).textContent = g[b.ma] ? tien(g[b.ma]) : "mien phi";
+  });
+  $("gia_thu_tuc").textContent = "nguoi lon · " + tien(g.thu_tuc || 0);
+
+  var tcc = n.dem.thu_tuc || 0;
+  $("so_thu_tuc").textContent = tcc;
+  $("so_thu_tuc").style.color = tcc ? "var(--chu)" : "var(--mo)";
+  $("nut_tich").setAttribute("aria-pressed", tcc ? "true" : "false");
+  $("tt_bot").disabled = dang_gui || !tcc;
+  $("tt_them").disabled = dang_gui;
+
+  $("yen").textContent = n.mo
+    ? (n.yen_giay >= 1.5
+        ? "khong con ai di qua " + Math.round(n.yen_giay) + " giay - co the chot"
+        : "dang co nguoi di qua...")
+    : "cho nguoi di qua de mo nhom moi";
+
+  $("nut_chot").disabled = dang_gui || !n.tong_nguoi;
+  $("nut_chot").textContent = n.tong_nguoi
+    ? "CHOT " + tien(n.tong_tien)
+    : "CHOT NHOM";
+  $("nut_huy").disabled = dang_gui || !n.mo;
+  if (!n.mo) { cho_huy = 0; }
+  var dang_cho = cho_huy && Date.now() - cho_huy < 4000;
+  $("nut_huy").classList.toggle("cho", !!dang_cho);
+  $("nut_huy").textContent = dang_cho ? "BAM LAN NUA DE HUY" : "Huy ca nhom";
+
+  var c = tt.chot_cuoi;
+  if (c && c.con_hoan_duoc > 0) {
+    $("bang_chot").classList.remove("an");
+    $("bc_id").textContent = "#" + c.id;
+    $("bc_tien").textContent = tien(c.tong_tien);
+    $("bc_nguoi").textContent = c.tong_nguoi + " nguoi";
+    $("bc_con").textContent = Math.ceil(c.con_hoan_duoc);
+    $("nut_hoan").disabled = dang_gui;
+  } else {
+    $("bang_chot").classList.add("an");
+  }
+
+  ve_gan_day(tt.gan_day || []);
+
+  $("hn_nhom").textContent = tt.hom_nay.so_nhom;
+  $("hn_nguoi").textContent = tt.hom_nay.tong_nguoi;
+  $("hn_tien").textContent = tien(tt.hom_nay.tong_tien);
+  $("hn_huy").textContent = tt.hom_nay.da_huy;
+}
+
+// Dung bang cac nhom vua chot. Chi dung lai khi danh sach thuc su doi, de
+// khong phai ve lai 2 lan moi giay.
+var gd_cu = "";
+function ve_gan_day(gd) {
+  var khoa = gd.map(function (g) {
+    return g.id + "/" + g.tong_tien + "/" + g.tong_nguoi;
+  }).join(",");
+  if (khoa === gd_cu) return;
+  gd_cu = khoa;
+  $("gan_day").classList.toggle("an", gd.length === 0);
+  var ds = $("gd_ds");
+  ds.textContent = "";
+  gd.forEach(function (g) {
+    var h = document.createElement("div");
+    h.className = "gdh";
+    [["id", "#" + g.id], ["gio", g.gio], ["ng", g.tong_nguoi + " nguoi"],
+     ["sot", tien(g.tong_tien)]].forEach(function (p) {
+      var o = document.createElement("span");
+      o.className = p[0];
+      o.textContent = p[1];          // textContent: khong dien giai HTML
+      h.appendChild(o);
+    });
+    ds.appendChild(h);
+  });
+}
+
+function gui(lenh, bac) {
+  if (dang_gui) return;
+  if (lenh === "huy") {
+    if (!(cho_huy && Date.now() - cho_huy < 4000)) {
+      cho_huy = Date.now(); rung(20); ve();
+      setTimeout(ve, 4100);
+      return;
+    }
+    cho_huy = 0;
+  }
+  dang_gui = true; ve();
+  rung(lenh === "chot" || lenh === "huy" ? 40 : 15);
+  fetch("/lenh?k=" + encodeURIComponent(KHOA), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ lenh: lenh, bac: bac || null })
+  }).then(function (r) { return r.json(); }).then(function (j) {
+    dang_gui = false;
+    if (j.trang_thai) tt = j.trang_thai;
+    bao_loi(j.loi || (j.ok === false ? j.ly_do : ""));
+    ve();
+  }).catch(function () {
+    dang_gui = false;
+    bao_loi("Khong gui duoc - kiem tra Wi-Fi");
+    ve();
+  });
+}
+
+$("nut_tich").addEventListener("click", function () { gui("tich_thu_tuc"); });
+$("tt_them").addEventListener("click", function () { gui("them_mot", "thu_tuc"); });
+$("tt_bot").addEventListener("click", function () { gui("bo_mot", "thu_tuc"); });
+$("nut_chot").addEventListener("click", function () { gui("chot"); });
+$("nut_huy").addEventListener("click", function () { gui("huy"); });
+$("nut_hoan").addEventListener("click", function () { gui("hoan_chot"); });
+
+// --- khung cai dat gia ve ---
+function loi_cai(chu) {
+  $("cai_loi").textContent = chu;
+  $("cai_loi").classList.toggle("an", !chu);
+}
+function mo_cai() {
+  if (!tt || !tt.gia) return;
+  // Chi nap o khi MO khung, de con so dang go khong bi hoi lai de len
+  $("g130").value = tt.gia["130k"];
+  $("g90").value = tt.gia["90k"];
+  loi_cai("");
+  $("lop_cai").classList.remove("an");
+}
+function dong_cai() { $("lop_cai").classList.add("an"); }
+
+$("nut_cai").addEventListener("click", mo_cai);
+$("cai_bo").addEventListener("click", dong_cai);
+$("lop_cai").addEventListener("click", function (e) {
+  if (e.target === $("lop_cai")) dong_cai();      // bam ra ngoai de dong
+});
+$("cai_luu").addEventListener("click", function () {
+  var a = parseInt($("g130").value, 10), b = parseInt($("g90").value, 10);
+  if (!(a >= 0) || !(b >= 0)) { loi_cai("Hay nhap so khong am"); return; }
+  var nut = this;
+  nut.disabled = true;
+  rung(30);
+  fetch("/lenh?k=" + encodeURIComponent(KHOA), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ lenh: "doi_gia", gia: { "130k": a, "90k": b } })
+  }).then(function (r) { return r.json(); }).then(function (j) {
+    nut.disabled = false;
+    if (j.trang_thai) { tt = j.trang_thai; ve(); }
+    if (j.ok) dong_cai();
+    else loi_cai(j.ly_do || j.loi || "Khong luu duoc");
+  }).catch(function () {
+    nut.disabled = false;
+    loi_cai("Khong gui duoc - kiem tra Wi-Fi");
+  });
+});
+
+function hoi() {
+  if (dang_gui) return;
+  fetch("/trang_thai?k=" + encodeURIComponent(KHOA), { cache: "no-store" })
+    .then(function (r) {
+      if (r.status === 403) throw new Error("sai khoa");
+      return r.json();
+    })
+    .then(function (j) { tt = j; bao_loi(""); ve(); })
+    .catch(function (e) {
+      bao_loi(e.message === "sai khoa"
+        ? "Sai khoa - quet lai ma QR tren man hinh may tinh"
+        : "Khong lien lac duoc voi may tinh");
+    });
+}
+setInterval(hoi, 500);
+hoi();
+
+// Giu man hinh khong tat trong luc dung - khong phai may nao cung ho tro.
+(function giu_sang() {
+  if (!("wakeLock" in navigator)) return;
+  var k = null;
+  function xin() {
+    navigator.wakeLock.request("screen").then(function (x) { k = x; })
+      .catch(function () {});
+  }
+  xin();
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible" && (!k || k.released)) xin();
+  });
+})();
+</script>
+</body>
+</html>

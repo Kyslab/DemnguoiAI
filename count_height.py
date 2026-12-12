@@ -7,6 +7,14 @@ Chay:  python count_height.py                 (webcam 0, dung config.json)
 Phim tat: q = thoat, r = reset bo dem, p = tam dung.
 """
 import argparse, csv, json, os, sys, time
+
+# OpenMP cua torch mac dinh quay vong cho viec (spin-wait) ~200ms sau moi lan tinh,
+# nen CPU van chay het cong suat trong luc ngu giua cac khung. Tat di thi may mat
+# hon 79% CPU xuong con 13% khi chay --max-fps 10.
+# PHAI dat TRUOC khi import torch/ultralytics moi co tac dung.
+os.environ.setdefault("KMP_BLOCKTIME", "0")
+os.environ.setdefault("OMP_WAIT_POLICY", "PASSIVE")
+
 from collections import defaultdict, deque
 
 import cv2
@@ -25,7 +33,7 @@ def dist_to_line(p, a, b):
     a, b, p = np.array(a, float), np.array(b, float), np.array(p, float)
     d = b - a
     n = np.linalg.norm(d)
-    return abs(np.cross(d, p - a)) / n if n else 1e9
+    return abs(d[0] * (p - a)[1] - d[1] * (p - a)[0]) / n if n else 1e9
 
 
 def parse_tiers(text):
@@ -67,6 +75,18 @@ def main():
                     help="Bac gia ve 'nguong_cm:gia,...' - duoi nguong dau tien la mien phi")
     ap.add_argument("--save", default=None, help="Ghi video ket qua ra file")
     ap.add_argument("--csv", default="log_nguoi.csv")
+    ap.add_argument("--sieu-am", default="off",
+                    help="Cam bien sieu am: 'auto' tu do cong, hoac 'COM5', hoac 'off'")
+    ap.add_argument("--tran-cm", type=float, default=None,
+                    help="Do cao lap cam bien sieu am (cm, tu san len mat cam bien)."
+                         " Bat buoc khi dung --sieu-am")
+    ap.add_argument("--cua-so-giay", type=float, default=1.5,
+                    help="Lay so do sieu am trong +-bao nhieu giay quanh luc cat vach")
+    ap.add_argument("--max-fps", type=float, default=0,
+                    help="Gioi han so khung xu ly moi giay (0 = khong gioi han)."
+                         " Cong hep chi can 8-12; dat thap giup CPU do nong")
+    ap.add_argument("--snap-dir", default="anh_kiem_tra",
+                    help="Thu muc luu anh luc cat vach (de trong = khong chup)")
     ap.add_argument("--width", type=int, default=1920)
     ap.add_argument("--height", type=int, default=1080)
     ap.add_argument("--rotate", type=int, default=None, choices=[0, 90, 180, 270],
@@ -131,12 +151,31 @@ def main():
         fps = cap.fps
         writer = cv2.VideoWriter(a.save, cv2.VideoWriter_fourcc(*"mp4v"), fps, (W, H))
 
+    son = None
+    if a.sieu_am.lower() != "off":
+        if a.tran_cm is None:
+            sys.exit("Dung --sieu-am thi phai co --tran-cm (do cao lap cam bien).")
+        from sieu_am import CamBienSieuAm
+        try:
+            son = CamBienSieuAm(a.tran_cm,
+                                None if a.sieu_am.lower() == "auto" else a.sieu_am)
+        except Exception as e:
+            sys.exit("Khong mo duoc cam bien sieu am: %s" % e)
+        son.start()
+        print("Sieu am: %s | lap o %.0f cm | do duoc nguoi cao %.0f-%.0f cm"
+              % (son.cong, a.tran_cm, son.CAO_TOI_THIEU, a.tran_cm - 2))
+
+    if a.snap_dir:
+        os.makedirs(a.snap_dir, exist_ok=True)
+        print("Anh kiem tra luu vao: %s/" % a.snap_dir)
+
     new_csv = not os.path.exists(a.csv)
     fcsv = open(a.csv, "a", newline="", encoding="utf-8-sig")
     wcsv = csv.writer(fcsv)
     if new_csv:
         wcsv.writerow(["thoi_gian", "id", "huong", "chieu_cao_cm", "gia_ve",
-                       "cach_do", "so_mau"])
+                       "nguon", "cao_sieu_am_cm", "cao_camera_cm",
+                       "cach_do", "so_mau", "anh"])
 
     tiers = parse_tiers(a.tiers)
     print("Bac gia ve: " + " | ".join(
@@ -147,6 +186,10 @@ def main():
     cao_hon_khung = {}
     prev_side = {}
     samples = defaultdict(lambda: deque(maxlen=60))   # id -> (dist_to_line, height_cm)
+    # giu lai anh cua vai lan do gan nhat, de con CHUP DUNG KHUNG HINH da tao ra
+    # con so bao cao (con so la trung vi cua nhieu khung, khong phai cua khung cat vach)
+    anh_mau = defaultdict(lambda: deque(maxlen=10))   # id -> (h_cm, kieu, jpg, box)
+    lan_cuoi = {}                                     # id -> so khung hinh gan nhat thay ID nay
     last_h = {}
     counted = {}                                      # id -> (huong, cm)
     n_in = n_out = 0
@@ -156,9 +199,20 @@ def main():
     paused = False
     t0, nf, fps_show = time.time(), 0, 0.0
 
+    nhip_xl = 1.0 / a.max_fps if a.max_fps > 0 else 0.0
+    ke_tiep_xl = time.time()
+    if nhip_xl:
+        print("Gioi han xu ly: %.0f khung/giay (CPU nghi giua cac khung)" % a.max_fps)
+
     win = "Dem nguoi + do chieu cao (q thoat, r reset, p dung)"
     while True:
         if not paused:
+            # ngu bot giua cac khung -> CPU do nong; luon lay khung MOI NHAT sau khi ngu
+            if nhip_xl:
+                cho = ke_tiep_xl - time.time()
+                if cho > 0:
+                    time.sleep(cho)
+                ke_tiep_xl = max(ke_tiep_xl + nhip_xl, time.time())
             ok, frame, last_seq = cap.read_new(last_seq)
             if not ok:
                 break
@@ -194,6 +248,12 @@ def main():
                     if h_cm is not None and 40 < h_cm < 230:
                         samples[tid].append((dist_to_line(chan, A, B), h_cm, kieu))
                         last_h[tid] = h_cm
+                        if a.snap_dir:
+                            ok_jpg, buf = cv2.imencode(
+                                ".jpg", frame, [int(cv2.IMWRITE_JPEG_QUALITY), 85])
+                            if ok_jpg:
+                                anh_mau[tid].append((h_cm, kieu, buf, (x1, y1, x2, y2)))
+                    lan_cuoi[tid] = nf
 
                     s = side_of_line(chan, A, B)
                     ps = prev_side.get(tid)
@@ -208,6 +268,24 @@ def main():
                             cm, kieu = None, "cao hon %.0fcm" % tam_do
                         else:
                             cm, kieu = None, "KHONG DO DUOC"
+                        # --- sieu am co tieng noi quyet dinh ---
+                        cao_cam = cm                       # so cua camera (de doi chieu)
+                        cao_son = None
+                        nguon = "camera"
+                        if son is not None:
+                            mau_son = son.do_quanh(time.time(), a.cua_so_giay)
+                            if len(mau_son) >= 3:
+                                cao_son = float(np.median(mau_son))
+                        if cao_son is not None:
+                            # sieu am do truc tiep, chinh xac hon camera nhieu
+                            cm = cao_son
+                            kieu = "sieu am (%d mau)" % len(mau_son)
+                            nguon = "sieu_am"
+                        elif son is not None and cao_cam is not None:
+                            # nguoi cao thuong ra ngoai chum song -> camera lo not.
+                            # Tren nguong tren cung thi moi nguoi mot gia nen du dung.
+                            kieu = kieu + " (sieu am khong voi toi)"
+
                         if huong == "VAO":
                             n_in += 1
                         else:
@@ -220,10 +298,60 @@ def main():
                             dem_bac[gia] += 1
                         if huong == "VAO" and gia is None:
                             can_kiem_tra += 1
+                        ten_anh = ""
+                        if a.snap_dir:
+                            ten_anh = "%s_ID%d_%s_%s.jpg" % (
+                                time.strftime("%Y%m%d_%H%M%S"), tid, huong,
+                                ("%.1fcm" % cm).replace(".", "-") if cm is not None
+                                else "khong-do-duoc")
+                            # chon dung khung hinh co so do sat con so bao cao nhat
+                            kho = anh_mau.get(tid)
+                            if kho and cm is not None:
+                                _h, _k, _jpg, _box = min(kho, key=lambda r: abs(r[0] - cm))
+                            elif kho:
+                                _h, _k, _jpg, _box = kho[-1]
+                            else:
+                                _h, _jpg, _box = None, None, (x1, y1, x2, y2)
+                            anh = (cv2.imdecode(_jpg, cv2.IMREAD_COLOR)
+                                   if _jpg is not None else frame.copy())
+                            bx1, by1, bx2, by2 = _box
+                            cv2.line(anh, A, B, (0, 0, 255), 3)
+                            cv2.rectangle(anh, (int(bx1), int(by1)), (int(bx2), int(by2)),
+                                          (0, 255, 0), 2)
+                            # 2 duong ngang danh dau dinh dau va ban chan da dung de do
+                            cv2.line(anh, (0, int(by1)), (W, int(by1)), (0, 255, 0), 1)
+                            cv2.line(anh, (0, int(by2)), (W, int(by2)), (0, 255, 0), 1)
+                            if "ref_points" in cfg:
+                                r1, r2 = cfg["ref_points"]
+                                cv2.line(anh, tuple(r1), tuple(r2), (0, 255, 255), 2)
+                                cv2.putText(anh, "moc %.0fcm" % cfg["ref_cm"],
+                                            (r1[0] + 6, r1[1]), cv2.FONT_HERSHEY_SIMPLEX,
+                                            0.5, (0, 255, 255), 2)
+                            dong1 = "ID%d %s  %s  %s" % (
+                                tid, huong,
+                                "cao %.1f cm" % cm if cm is not None else "KHONG DO DUOC",
+                                vnd(gia) if gia is not None else "CAN KIEM TRA")
+                            dong2 = "%s | %s" % (
+                                time.strftime("%Y-%m-%d %H:%M:%S"), kieu)
+                            dong3 = "sieu am: %s   |   camera: %s (khung %d px, %.4f cm/px)" % (
+                                "%.1f cm" % cao_son if cao_son is not None else "khong voi toi",
+                                "%.1f cm" % cao_cam if cao_cam is not None else "khong do duoc",
+                                int(by2 - by1), cm_per_px)
+                            cv2.rectangle(anh, (0, 0), (W, 70), (0, 0, 0), -1)
+                            cv2.putText(anh, dong1, (8, 21), cv2.FONT_HERSHEY_SIMPLEX,
+                                        0.62, (0, 255, 255), 2)
+                            cv2.putText(anh, dong2, (8, 42), cv2.FONT_HERSHEY_SIMPLEX,
+                                        0.42, (255, 255, 255), 1)
+                            cv2.putText(anh, dong3, (8, 61), cv2.FONT_HERSHEY_SIMPLEX,
+                                        0.42, (120, 230, 255), 1)
+                            cv2.imwrite(os.path.join(a.snap_dir, ten_anh), anh)
                         wcsv.writerow([time.strftime("%Y-%m-%d %H:%M:%S"), tid, huong,
                                        round(cm, 1) if cm is not None else "",
                                        gia if gia is not None else "CAN KIEM TRA",
-                                       kieu, len(samples[tid])])
+                                       nguon,
+                                       round(cao_son, 1) if cao_son is not None else "",
+                                       round(cao_cam, 1) if cao_cam is not None else "",
+                                       kieu, len(samples[tid]), ten_anh])
                         fcsv.flush()
                         print("#%d %s - %s - ve %s [%s]"
                               % (tid, huong,
@@ -262,20 +390,55 @@ def main():
                             cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 255), 2)
 
             nf += 1
+            if nf % 200 == 0:
+                cu = [t for t, f in lan_cuoi.items() if nf - f > 300 and t not in counted]
+                for t in cu:
+                    lan_cuoi.pop(t, None)
+                    samples.pop(t, None)
+                    anh_mau.pop(t, None)
+                    prev_side.pop(t, None)
+                    last_h.pop(t, None)
+                    cao_hon_khung.pop(t, None)
             if nf % 10 == 0:
                 fps_show = 10 / max(time.time() - t0, 1e-6)
                 t0 = time.time()
-            cv2.rectangle(vis, (0, 0), (W, 60), (0, 0, 0), -1)
+            cao_thanh = 60 if son is None else 112
+            cv2.rectangle(vis, (0, 0), (W, cao_thanh), (0, 0, 0), -1)
             cv2.putText(vis, "VAO: %d   RA: %d   DOANH THU: %s   %.0f FPS"
                         % (n_in, n_out, vnd(doanh_thu), fps_show),
                         (8, 22), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
             cv2.putText(vis, "CAM: %s" % (cap.name or a.source), (W - 320, H - 12),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 2)
+
             bac_txt = "   ".join("%s x%d" % (vnd(g), n) for g, n in sorted(dem_bac.items()))
             if can_kiem_tra:
                 bac_txt += "   CAN KIEM TRA x%d" % can_kiem_tra
             cv2.putText(vis, bac_txt or "chua co khach", (8, 48),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.55, (0, 255, 255), 2)
+
+            if son is not None:
+                tong_s, hong_s = son.thong_ke()
+                ty = hong_s / tong_s * 100 if tong_s else 0.0
+                tho = son.so_do_tho(2.0)
+                if tho is None:
+                    chu, mau = "SIEU AM: mat ket noi / chua co du lieu", (140, 140, 140)
+                else:
+                    mm_tho, cao_tho, ly_do = tho
+                    if mm_tho < 0:
+                        chu, mau = "SIEU AM: khong co tieng vong", (140, 140, 140)
+                    elif ly_do is None:
+                        chu = "SIEU AM: xa %.0f cm  ->  cao %.0f cm" % (
+                            mm_tho / 10.0, cao_tho)
+                        mau = (0, 255, 120)
+                    else:
+                        chu = "SIEU AM: xa %.0f cm -> cao %.0f cm (LOAI: %s)" % (
+                            mm_tho / 10.0, cao_tho, ly_do)
+                        mau = (80, 200, 255)
+                cv2.putText(vis, chu, (8, 78), cv2.FONT_HERSHEY_SIMPLEX, 0.52, mau, 2)
+                phu = "%s | tran khai bao %.0f cm | %d lan doc, %.0f%% bi loai" % (
+                    son.cong, son.tran_cm, tong_s, ty)
+                cv2.putText(vis, phu, (8, 101), cv2.FONT_HERSHEY_SIMPLEX,
+                            0.42, (170, 170, 170), 1)
 
             if writer:
                 writer.write(vis)
@@ -293,9 +456,16 @@ def main():
             dem_bac.clear()
             counted.clear()
             samples.clear()
+            anh_mau.clear()
+            lan_cuoi.clear()
             prev_side.clear()
 
     cap.release()
+    if son is not None:
+        tong_s, hong_s = son.thong_ke()
+        print("Sieu am: %d lan doc, %d lan khong do duoc (%.0f%%)"
+              % (tong_s, hong_s, hong_s / tong_s * 100 if tong_s else 0))
+        son.dong()
     if writer:
         writer.release()
     fcsv.close()
